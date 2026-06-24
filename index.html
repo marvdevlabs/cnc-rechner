@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CNC Plasma · Preiskalkulation</title>
+<style>
+:root{
+  --bg:#eef0f2; --surface:#ffffff; --surface-2:#f7f8f9;
+  --ink:#16191d; --muted:#6a7178; --line:#e1e4e8; --line-2:#cdd2d8;
+  --cut:#e1571f; --cut-soft:#fbe9e0; --steel:#283038; --steel-2:#3a444e;
+  --ok:#1c8a4c; --ok-soft:#e3f3e9; --warn:#b4540a; --warn-soft:#fbeede;
+  --danger:#b2261f; --danger-soft:#fae5e4;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --r:8px; --r-lg:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+header{position:sticky;top:0;z-index:20;background:var(--steel);color:#fff;border-bottom:3px solid var(--cut)}
+.head-in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:baseline;gap:9px;font-weight:600;letter-spacing:.3px}
+.logo b{font-size:17px}
+.logo .tag{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#aab3bb;font-weight:600}
+.head-sp{flex:1}
+.store{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.store .dot{width:8px;height:8px;border-radius:50%;background:#7d8893}
+.store .dot.live{background:#4ed08a}
+.store small{color:#aab3bb;font-size:12px}
+.usr{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:6px;padding:5px 8px;width:120px}
+.usr::placeholder{color:#9aa4ad}
+
+.btn{border:1px solid var(--line-2);background:var(--surface);border-radius:7px;padding:8px 12px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:#9aa1a9}
+.btn.ghost{background:transparent;border-color:rgba(255,255,255,.25);color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.btn.cut{background:var(--cut);border-color:var(--cut);color:#fff}
+.btn.cut:hover{filter:brightness(1.06)}
+.btn.steel{background:var(--steel);border-color:var(--steel);color:#fff}
+.btn.sm{padding:5px 9px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+main{max-width:1180px;margin:0 auto;padding:18px 16px 80px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.card>h2{margin:0;padding:13px 16px;font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:var(--surface-2)}
+.card .body{padding:16px}
+
+label.f{display:block;margin:0 0 13px}
+label.f>span{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px;font-weight:500}
+.in{width:100%;padding:9px 11px;border:1px solid var(--line-2);border-radius:7px;background:var(--surface)}
+.in:focus{outline:2px solid var(--cut-soft);border-color:var(--cut)}
+.in.num{text-align:right}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.suffix{position:relative}
+.suffix .u{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:12px;pointer-events:none;font-family:var(--mono)}
+.suffix .in{padding-right:42px}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line-2);background:var(--surface);border-radius:20px;padding:8px 15px;cursor:pointer;font-size:14px;transition:.12s;font-variant-numeric:tabular-nums}
+.chip:hover{border-color:#9aa1a9}
+.chip.on{background:var(--cut);border-color:var(--cut);color:#fff;font-weight:600;box-shadow:0 1px 4px rgba(225,87,31,.35)}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tg{display:flex;align-items:center;gap:9px;border:1px solid var(--line-2);border-radius:8px;padding:9px 11px;cursor:pointer}
+.tg.on{border-color:var(--cut);background:var(--cut-soft)}
+.tg input{accent-color:var(--cut);width:16px;height:16px}
+.tg .r{margin-left:auto;font-size:12px;color:var(--muted)}
+
+.break{list-style:none;margin:0;padding:0}
+.break li{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.break li .lbl{color:var(--muted)}
+.break li .lbl small{display:block;font-size:11.5px;color:var(--line-2);color:#9aa1a9}
+.break li.sum{border-top:2px solid var(--steel);border-bottom:none;margin-top:2px;padding-top:11px;font-weight:600}
+.break li .v{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+.price{background:var(--steel);color:#fff;border-radius:var(--r-lg);padding:16px;margin-top:4px}
+.price .top{display:flex;justify-content:space-between;align-items:baseline;color:#aab3bb;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+.price .big{font-family:var(--mono);font-size:34px;font-weight:600;letter-spacing:-.5px;margin-top:2px}
+.price .sub{color:#aab3bb;font-size:13px;margin-top:3px}
+.price .order{margin-top:13px;padding-top:13px;border-top:1px solid rgba(255,255,255,.15);display:flex;justify-content:space-between;align-items:baseline}
+.price .order b{font-family:var(--mono);font-size:20px}
+
+.rab{display:flex;align-items:center;gap:12px;margin:14px 0 4px}
+.rab input[type=range]{flex:1;accent-color:var(--cut)}
+.rab .rv{font-family:var(--mono);width:64px;text-align:right;font-weight:600}
+.mrg{font-size:13px;color:var(--muted);margin-top:6px}
+.kunde{background:var(--steel);color:#fff;border-radius:var(--r-lg);padding:18px 18px 16px;margin-top:4px}
+.kunde .khead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.kunde .kname{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kunde .kdate{color:#aab3bb;font-size:12px;flex:none}
+.kunde .kstk{color:#aab3bb;font-size:13px;min-height:1px}
+.kunde .klabel{color:#aab3bb;font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-top:10px}
+.kunde .klabel span{text-transform:none;letter-spacing:0}
+.kunde .kbig{font-family:var(--mono);font-size:40px;font-weight:600;letter-spacing:-.5px;line-height:1.05;margin-top:1px}
+.kunde .kmwst{color:#aab3bb;font-size:13px;margin-top:5px}
+.kunde .kbrutto{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15);display:flex;justify-content:space-between;align-items:baseline}
+.kunde .kbrutto b{font-family:var(--mono);font-size:22px}
+.kunde .kbrutto span{color:#cdd5dc;font-size:13px}
+.intern{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);overflow:hidden}
+.intern>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 14px;font-size:13.5px;font-weight:500;color:var(--ink);user-select:none}
+.intern>summary::-webkit-details-marker{display:none}
+.intern>summary small{color:var(--muted);font-weight:400;margin-left:auto;font-size:12px}
+.intern .chev{width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .2s;flex:none}
+.intern[open]>summary .chev{transform:rotate(45deg)}
+.intern .intern-body{padding:2px 14px 14px}
+.iline{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--muted);padding:3px 0}
+.iline b{font-family:var(--mono);color:var(--ink);font-weight:600}
+.rabblock{margin-top:10px}
+.rabhead{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.rabhead .rv{font-family:var(--mono);font-weight:600;color:var(--ink)}
+.rabblock input[type=range]{width:100%;accent-color:var(--cut);margin-top:7px}
+.kunde .break{margin:13px 0 6px}
+.kunde .break li{border-bottom:1px solid rgba(255,255,255,.13);padding:7px 0}
+.kunde .break li .lbl{color:#cdd5dc}
+.kunde .break li .lbl small{color:#8b95a0}
+.kunde .break li .v{color:#fff}
+.mrg b{font-family:var(--mono)}
+
+.warn-box{background:var(--warn-soft);border:1px solid #ecc29a;color:var(--warn);border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px;display:flex;gap:8px;align-items:flex-start}
+.loss{color:var(--danger)!important}
+
+table.cmp{width:100%;border-collapse:collapse;font-size:13.5px}
+table.cmp th,table.cmp td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line)}
+table.cmp th:first-child,table.cmp td:first-child{text-align:left}
+table.cmp th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:600}
+table.cmp td.num{font-family:var(--mono)}
+table.cmp tr.active{background:var(--cut-soft)}
+table.cmp td .mini{color:var(--danger);font-size:11px}
+
+.saved{display:flex;flex-direction:column;gap:8px}
+.sv{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.sv:hover{border-color:var(--line-2)}
+.sv .info{flex:1;min-width:0}
+.sv .info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv .info small{color:var(--muted);font-size:12px}
+.sv .pp{font-family:var(--mono);font-weight:600;margin-right:4px}
+.sv .acts{display:flex;gap:5px}
+.iconbtn{border:1px solid var(--line-2);background:var(--surface);border-radius:6px;width:30px;height:30px;cursor:pointer;display:grid;place-items:center;color:var(--muted)}
+.iconbtn:hover{color:var(--ink);border-color:#9aa1a9}
+.iconbtn.del:hover{color:var(--danger);border-color:var(--danger)}
+.empty{color:var(--muted);text-align:center;padding:24px 8px;font-size:14px}
+.cmp tbody tr{cursor:pointer}
+.cmp tbody tr:hover td{background:var(--surface-2)}
+.cmp tbody tr.active:hover td{background:var(--cut-soft)}
+.editbadge{font-size:11px;text-transform:none;letter-spacing:0;color:var(--cut);background:var(--cut-soft);border:1px solid #f0c4b1;padding:3px 9px;border-radius:20px;font-weight:500;display:none}
+.editbadge.show{display:inline-block;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search{width:100%;padding:8px 11px;border:1px solid var(--line-2);border-radius:7px;margin-bottom:11px}
+.search:focus{outline:2px solid var(--cut-soft);border-color:var(--cut)}
+.mobilebar{display:none}
+@media(max-width:880px){
+  main{padding-bottom:88px}
+  .mobilebar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--steel);color:#fff;
+    padding:9px 16px calc(9px + env(safe-area-inset-bottom));gap:14px;align-items:center;box-shadow:0 -4px 16px rgba(0,0,0,.18)}
+  .mobilebar .mb{display:flex;flex-direction:column;line-height:1.15}
+  .mobilebar .mb small{color:#aab3bb;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px}
+  .mobilebar .mb b{font-family:var(--mono);font-size:18px;font-weight:600}
+  .mobilebar .sp{flex:1}
+}
+
+details.settings{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+details.settings>summary{padding:13px 16px;cursor:pointer;font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);font-weight:600;list-style:none;display:flex;align-items:center;justify-content:space-between}
+details.settings>summary::-webkit-details-marker{display:none}
+details.settings[open]>summary{border-bottom:1px solid var(--line);background:var(--surface-2)}
+.set-body{padding:16px}
+.mat-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.mat-table th,.mat-table td{border:1px solid var(--line);padding:0}
+.mat-table th{background:var(--surface-2);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:6px 8px}
+.mat-table td.lbl{padding:6px 8px;font-weight:500;background:var(--surface-2);white-space:nowrap}
+.mat-table input{width:100%;border:none;background:transparent;padding:7px 6px;text-align:right;font-family:var(--mono);font-size:12.5px}
+.mat-table input:focus{outline:2px solid var(--cut-soft);background:#fff}
+.mat-table input.zero{background:var(--danger-soft);color:var(--danger)}
+.hint{font-size:12.5px;color:var(--muted);margin:4px 0 14px}
+.divider{height:1px;background:var(--line);margin:18px 0}
+.sec-h{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600;margin:0 0 10px}
+
+.dropzone{border:2px dashed var(--line-2);border-radius:12px;padding:26px 16px;text-align:center;color:var(--muted);transition:.15s;cursor:pointer}
+.dropzone:hover{border-color:#9aa1a9}
+.dropzone.over{border-color:var(--cut);background:var(--cut-soft)}
+.dropzone b{color:var(--ink)}
+.dropzone .di{width:30px;height:30px;stroke:var(--muted);fill:none;stroke-width:1.6;margin-bottom:6px}
+.dxf-table input.cellin{border:1px solid transparent;background:transparent;border-radius:6px;padding:5px 6px;width:100%;font-family:inherit}
+.dxf-table input.cellin.num{font-family:var(--mono)}
+.dxf-table input.cellin:hover{border-color:var(--line)}
+.dxf-table input.cellin:focus{outline:2px solid var(--cut-soft);border-color:var(--cut);background:#fff}
+.dxf-table tbody tr{cursor:default}
+.dxf-table tbody tr:hover td{background:transparent}
+.dxf-table tr.duprow td{background:var(--danger-soft)}
+.dupbadge{display:inline-block;margin-left:6px;font-size:10.5px;color:var(--danger);border:1px solid #e6a6a3;border-radius:20px;padding:1px 7px;vertical-align:middle}
+#teilCard.locked .body > *:not(#teilLock){opacity:.4;pointer-events:none;user-select:none}
+.lockhint{display:flex;gap:9px;align-items:flex-start;background:var(--cut-soft);border:1px solid #f0c4b1;color:var(--warn);border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.lockhint svg{stroke:var(--warn);width:18px;height:18px;flex:none}
+#cmpCard.locked .body{opacity:.4;pointer-events:none;user-select:none}
+.dxfprev{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:8px;margin-bottom:14px}
+.dxfprev svg{display:block;max-height:320px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--steel);color:#fff;padding:11px 18px;border-radius:9px;font-size:14px;opacity:0;transition:.25s;z-index:50;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+svg.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-in">
+    <div class="logo"><b>CNC&nbsp;Plasma</b><span class="tag">Preiskalkulation</span></div>
+    <div class="head-sp"></div>
+    <div class="store">
+      <span class="dot" id="storeDot"></span>
+      <small id="storeMsg">lokal gespeichert</small>
+      <input class="usr" id="userName" placeholder="dein Name" aria-label="Bearbeiter">
+      <button class="btn ghost sm" id="btnDbx" title="Mit Dropbox verbinden"><svg class="ic" viewBox="0 0 24 24"><use href="#cloud"/></svg> Dropbox</button>
+      <button class="btn ghost sm" id="btnLoad" title="Aktuellen Stand laden"><svg class="ic" viewBox="0 0 24 24"><use href="#dl"/></svg> Laden</button>
+      <button class="btn cut sm" id="btnSave" title="Aktuellen Stand speichern"><svg class="ic" viewBox="0 0 24 24"><use href="#up"/></svg> Speichern</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card" style="margin-bottom:18px">
+    <h2>Auftrag aus DXF <span class="num" id="dxfCount" style="color:var(--cut)"></span></h2>
+    <div class="body">
+      <div id="dropZone" class="dropzone">
+        <svg class="di" viewBox="0 0 24 24"><use href="#file"/></svg>
+        <div><b>DXF hierher ziehen</b> oder <button class="btn sm" id="dxfPick" type="button">Datei wählen</button></div>
+        <small>Linien, Bögen, Polylinien, Kreise, Ellipsen, Splines · Maße in mm</small>
+        <input type="file" id="dxfFile" accept=".dxf" hidden>
+      </div>
+      <div id="dxfResult" style="display:none;margin-top:6px">
+        <div id="dxfWarnBox"></div>
+        <div id="dxfPreview" class="dxfprev" style="display:none"></div>
+        <label class="f"><span>Materialstärke (ganzer Auftrag)</span><div class="chips" id="dxfStaerke"></div></label>
+        <div class="row3">
+          <label class="f"><span>Tafelgröße</span><select class="in" id="dxfTafel"></select></label>
+          <label class="f"><span>Rüstzeit (Auftrag)</span><div class="suffix"><input class="in num" id="dxfRuest" type="number" step="1" value="0"><span class="u">min</span></div></label>
+          <label class="f"><span>Auftragsname</span><input class="in" id="dxfName"></label>
+        </div>
+        <p class="sec-h" style="margin-top:2px">Nachbearbeitung (ganzer Auftrag)</p>
+        <div class="toggles" id="dxfNachToggles"></div>
+        <div style="overflow-x:auto">
+          <table class="cmp dxf-table" id="dxfParts"><thead><tr><th>Teil</th><th>Größe (mm)</th><th>Schnitt</th><th>Pierce</th><th>Menge</th><th>Einzel</th><th>Gesamt</th><th></th></tr></thead><tbody></tbody></table>
+        </div>
+        <div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span class="sub" style="color:var(--muted);flex:1;min-width:200px">Preis und Speichern stehen unten unter „Kalkulation".</span>
+          <button class="btn sm" id="dxfClear">DXF entfernen</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- LINKS: Eingaben -->
+    <section class="card" id="teilCard">
+      <h2>Teil <button class="btn sm" id="btnNew"><svg class="ic" viewBox="0 0 24 24"><use href="#plus"/></svg> Neue Kalkulation</button></h2>
+      <div class="body">
+        <div id="teilLock" class="lockhint" style="display:none"><svg class="ic" viewBox="0 0 24 24"><use href="#file"/></svg><span>DXF-Auftrag aktiv — das Einzelteil ist deaktiviert. Über „Neue Kalkulation" zurück zum manuellen Modus.</span></div>
+        <label class="f"><span>Bezeichnung</span>
+          <input class="in" id="i_name" placeholder="z. B. Konsole 4mm / Auftrag Müller"></label>
+
+        <label class="f"><span>Materialstärke</span>
+          <div class="chips" id="staerkeChips"></div></label>
+
+        <div class="row2">
+          <label class="f"><span>Tafelgröße</span>
+            <select class="in" id="i_tafel"></select></label>
+          <label class="f"><span>Stückzahl</span>
+            <input class="in num" id="i_stk" type="number" min="1" step="1" value="1"></label>
+        </div>
+
+        <div class="row2">
+          <label class="f"><span>Teilmaß X</span>
+            <div class="suffix"><input class="in num" id="i_x" type="number" min="0" step="1"><span class="u">mm</span></div></label>
+          <label class="f"><span>Teilmaß Y</span>
+            <div class="suffix"><input class="in num" id="i_y" type="number" min="0" step="1"><span class="u">mm</span></div></label>
+        </div>
+
+        <div class="row2">
+          <label class="f"><span>Einstiche (Pierces)</span>
+            <input class="in num" id="i_pierce" type="number" min="0" step="1" value="1"></label>
+          <label class="f"><span>Schnittlänge</span>
+            <div class="suffix"><input class="in num" id="i_cut" type="number" min="0" step="1"><span class="u">mm</span></div></label>
+        </div>
+
+        <p class="sec-h" style="margin-top:6px">Nachbearbeitung</p>
+        <div class="toggles" id="nachToggles"></div>
+
+        <label class="f" style="margin-top:14px"><span>Notiz</span>
+          <input class="in" id="i_note" placeholder="optional"></label>
+      </div>
+    </section>
+
+    <!-- RECHTS: Ergebnis -->
+    <section class="card">
+      <h2>Kalkulation <span class="editbadge" id="editBadge"></span></h2>
+      <div class="body">
+        <div id="warnArea"></div>
+        <!-- Kundenpreis: sauber, kann als Foto an den Kunden -->
+        <div class="kunde">
+          <div class="khead"><span class="kname" id="kName">Preis</span><span class="kdate" id="kDate"></span></div>
+          <div class="kstk" id="kStk"></div>
+          <ul class="break" id="breakdown"></ul>
+          <div class="klabel">Netto<span id="kNetMeta"></span></div>
+          <div class="kbig num" id="kNetto">–</div>
+          <div class="kmwst" id="kMwst"></div>
+          <div class="kbrutto"><span id="kBruttoLbl">Brutto inkl. MwSt</span><b class="num" id="kBrutto">–</b></div>
+        </div>
+
+        <!-- Intern: einklappbar, Standard zu -->
+        <details class="intern" id="internBox">
+          <summary><span class="chev"></span><span>Intern · Kalkulation</span><small>Selbstkosten · Marge · Rabatt</small></summary>
+          <div class="intern-body">
+            <div class="iline"><span>Selbstkosten</span><b class="num" id="selbst">–</b></div>
+            <div class="iline"><span>Marge</span><b class="num" id="margeLbl">–</b></div>
+            <div class="iline"><span>Zielpreis netto</span><b class="num" id="zielPreis">–</b></div>
+            <div class="rabblock">
+              <div class="rabhead"><span>Rabatt / Aufschlag</span><span class="rv num" id="rabVal">0&nbsp;%</span></div>
+              <input type="range" id="i_rab" min="-25" max="25" step="5" value="0">
+            </div>
+            <div class="mrg" id="mrgInfo"></div>
+          </div>
+        </details>
+
+        <div style="margin-top:14px;display:flex;gap:8px">
+          <button class="btn steel" id="btnSpeichern" style="flex:1"><svg class="ic" viewBox="0 0 24 24"><use href="#save"/></svg> <span id="saveLbl">Kalkulation speichern</span></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid" style="margin-top:18px">
+    <!-- Stärkenvergleich -->
+    <section class="card" id="cmpCard">
+      <h2>Vergleich über Stärken</h2>
+      <div class="body" style="padding-top:8px">
+        <p class="hint">Gleiche Geometrie, alle Stärken — Zielpreis pro Stück (netto).</p>
+        <table class="cmp" id="cmpTable"><thead><tr><th>Stärke</th><th>Material</th><th>Basis</th><th>Zielpreis</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <!-- Gespeicherte -->
+    <section class="card">
+      <h2>Gespeicherte Kalkulationen <span class="num" id="savedCount" style="color:var(--cut)"></span></h2>
+      <div class="body" style="padding-top:12px">
+        <input class="search" id="savedSearch" placeholder="Kalkulationen durchsuchen …">
+        <div class="saved" id="savedList"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Stammdaten -->
+  <details class="settings">
+    <summary>Stammdaten & Sätze <span style="text-transform:none;letter-spacing:0;font-weight:400">öffnen / schließen</span></summary>
+    <div class="set-body">
+      <div class="row3">
+        <label class="f"><span>€ pro Einstich</span>
+          <div class="suffix"><input class="in num" id="s_pierce" type="number" step="0.01"><span class="u">€</span></div></label>
+        <label class="f"><span>€ pro geschnittener cm</span>
+          <div class="suffix"><input class="in num" id="s_cm" type="number" step="0.01"><span class="u">€</span></div></label>
+        <label class="f"><span>Werkstatt-Marge</span>
+          <div class="suffix"><input class="in num" id="s_marge" type="number" step="1"><span class="u">%</span></div></label>
+      </div>
+      <div class="row3">
+        <label class="f"><span>Pierce-Aufschlag ab</span>
+          <div class="suffix"><input class="in num" id="s_pschwelle" type="number" step="1"><span class="u">Stk</span></div></label>
+        <label class="f"><span>Aufschlag-Faktor</span>
+          <div class="suffix"><input class="in num" id="s_pfaktor" type="number" step="0.1"><span class="u">×</span></div></label>
+        <label class="f"><span>Verschnitt-Zuschlag</span>
+          <div class="suffix"><input class="in num" id="s_verschnitt" type="number" step="1"><span class="u">%</span></div></label>
+      </div>
+      <div class="row3">
+        <label class="f"><span>Rüstzeit / Auftrag</span>
+          <div class="suffix"><input class="in num" id="s_ruestmin" type="number" step="1"><span class="u">min</span></div></label>
+        <label class="f"><span>Stundensatz</span>
+          <div class="suffix"><input class="in num" id="s_satz" type="number" step="1"><span class="u">€/h</span></div></label>
+        <label class="f"><span>MwSt</span>
+          <div class="suffix"><input class="in num" id="s_mwst" type="number" step="1"><span class="u">%</span></div></label>
+      </div>
+
+      <div class="divider"></div>
+      <p class="sec-h">Nachbearbeitungssätze (Entgraten je m Schnitt, übrige je m² Fläche)</p>
+      <div class="row3" id="nachSatzWrap"></div>
+
+      <div class="divider"></div>
+      <p class="sec-h">Materialpreis pro Tafel (€, netto)</p>
+      <p class="hint">Rot markierte Felder = kein Preis hinterlegt → Material wird in der Kalkulation als „fehlt" gewarnt, nicht mit 0 € gerechnet.</p>
+      <div style="overflow-x:auto">
+        <table class="mat-table" id="matTable"></table>
+      </div>
+
+      <div class="divider"></div>
+      <p class="sec-h">Dropbox-Anbindung</p>
+      <p class="hint">Einmalig in der <a href="https://www.dropbox.com/developers/apps" target="_blank" rel="noopener">Dropbox App Console</a> eine App anlegen (Scoped access · App folder), unter „Permissions" <b>files.content.read</b> + <b>files.content.write</b> aktivieren und unter „Settings" die unten angezeigte Redirect-URI eintragen. Dann den App-Key hier einsetzen und „Mit Dropbox verbinden". Alle im Team verbinden sich mit demselben Dropbox-Konto, dann sehen alle dieselben Kalkulationen.</p>
+      <div class="row2">
+        <label class="f"><span>Dropbox App-Key</span><input class="in" id="s_dbxkey" placeholder="z. B. ab12cd34ef56gh7"></label>
+        <label class="f"><span>Redirect-URI (in der App Console eintragen)</span><input class="in num" id="s_redirect" readonly style="font-size:12.5px"></label>
+      </div>
+      <div id="dbxWarn"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn steel" id="btnDbxConnect"><svg class="ic" viewBox="0 0 24 24"><use href="#cloud"/></svg> Mit Dropbox verbinden</button>
+        <button class="btn" id="btnDbxPull"><svg class="ic" viewBox="0 0 24 24"><use href="#dl"/></svg> Aus Dropbox laden</button>
+        <button class="btn" id="btnDbxPush"><svg class="ic" viewBox="0 0 24 24"><use href="#up"/></svg> In Dropbox speichern</button>
+        <button class="btn" id="btnDbxOff" style="color:var(--danger);border-color:var(--danger)">Trennen</button>
+      </div>
+
+      <div class="divider"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="btnExport"><svg class="ic" viewBox="0 0 24 24"><use href="#up"/></svg> Als JSON exportieren</button>
+        <button class="btn" id="btnImport"><svg class="ic" viewBox="0 0 24 24"><use href="#dl"/></svg> JSON importieren</button>
+        <input type="file" id="fileIn" accept="application/json,.json" hidden>
+        <span class="head-sp"></span>
+        <button class="btn" id="btnReset" style="color:var(--danger);border-color:var(--danger)">Stammdaten zurücksetzen</button>
+      </div>
+    </div>
+  </details>
+</main>
+
+<div class="mobilebar" id="mobilebar">
+  <div class="mb"><small id="mbZielLbl">Zielpreis / Stück</small><b id="mbZiel">–</b></div>
+  <div class="sp"></div>
+  <div class="mb" style="text-align:right"><small id="mbOrderLbl">Auftrag</small><b id="mbOrder">–</b></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<g id="plus"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></g>
+<g id="save"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></g>
+<g id="up"><path d="M12 19V5M5 12l7-7 7 7"/></g>
+<g id="dl"><path d="M12 5v14M19 12l-7 7-7-7"/></g>
+<g id="copy"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></g>
+<g id="trash"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></g>
+<g id="warn"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17"/></g>
+<g id="cloud"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.6-1.5A4 4 0 0 0 6.5 19Z"/></g>
+<g id="file"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></g>
+</defs></svg>
+
+<script>
+"use strict";
+const STORE_KEY="cnc_rechner_v1";
+const STAERKEN=[2,3,4,5,6,8,10,12,20];
+const TAFELN=[
+  {id:"normal",name:"Normaltafel",b:2000,h:1000},
+  {id:"mittel",name:"Mitteltafel",b:2500,h:1250},
+  {id:"gross", name:"Großtafel", b:3000,h:1500}
+];
+const NACH=[
+  {id:"entgraten",name:"Entgraten",rate:0.5, basis:"length",unit:"€/m"},
+  {id:"reinigen", name:"Reinigen / Strahlen",rate:12,basis:"area", unit:"€/m²"},
+  {id:"lackieren",name:"Lackieren",rate:25,basis:"area", unit:"€/m²"},
+  {id:"pulver",   name:"Pulverbeschichtung",rate:35,basis:"area", unit:"€/m²"}
+];
+// Materialpreis pro Tafel (€) – Reihenfolge = STAERKEN. 0 = kein Preis hinterlegt.
+const PREIS_DEFAULT={
+  normal:[80,159.84,152.32,190.4,216.96,289.28,361.6,433.92,723.2],
+  mittel:[125,80,226,282.5,160,452,265,320,530],
+  gross:[180,244.08,325.44,406.8,488.16,650.88,684,820.8,0]
+};
+function defaultSettings(){
+  const preis={};
+  for(const t of TAFELN){preis[t.id]={};STAERKEN.forEach((s,i)=>preis[t.id][s]=PREIS_DEFAULT[t.id][i]);}
+  const nachRates={};NACH.forEach(n=>nachRates[n.id]=n.rate);
+  return {euroPierce:0.25,euroCm:0.02,marge:20,pSchwelle:100,pFaktor:1.5,
+    verschnitt:0,ruestMin:0,satz:0,mwst:19,nachV:2,nachRates,preis};
+}
+function defaultPart(){
+  return {id:cryptoId(),name:"",staerke:4,tafel:"mittel",stk:1,x:320,y:320,
+    pierce:1,cut:1190,nach:{},note:"",rabatt:0};
+}
+function blankPart(){
+  return {id:cryptoId(),name:"",staerke:4,tafel:"mittel",stk:1,x:"",y:"",
+    pierce:1,cut:"",nach:{},note:"",rabatt:0};
+}
+function cryptoId(){return (Date.now().toString(36)+Math.random().toString(36).slice(2,7));}
+
+let state=load();
+let part=defaultPart();
+let fileHandle=null;
+
+function load(){
+  try{const j=JSON.parse(localStorage.getItem(STORE_KEY));
+    if(j&&j.settings){
+      const d=defaultSettings();
+      j.settings={...d,...j.settings,nachRates:{...d.nachRates,...(j.settings.nachRates||{})},
+        preis:mergePreis(d.preis,j.settings.preis)};
+      if(j.settings.nachV!==2){j.settings.nachRates={...d.nachRates};j.settings.nachV=2;}
+      j.list=j.list||[];return j;}
+  }catch(e){}
+  return {settings:defaultSettings(),list:[],user:"",meta:{}};
+}
+function mergePreis(d,p){if(!p)return d;const o={};for(const t of TAFELN){o[t.id]={};STAERKEN.forEach(s=>o[t.id][s]=(p[t.id]&&p[t.id][s]!=null)?p[t.id][s]:d[t.id][s]);}return o;}
+function persist(){localStorage.setItem(STORE_KEY,JSON.stringify(state));}
+
+/* ---------- Berechnung ---------- */
+function tafelById(id){return TAFELN.find(t=>t.id===id);}
+function calc(p,s){
+  const taf=tafelById(p.tafel);
+  const flaecheM2=(p.x*p.y)/1e6;
+  const flaecheCm2=(p.x*p.y)/100;
+  const tafelM2=(taf.b*taf.h)/1e6;
+  const preisTafel=(s.preis[p.tafel]||{})[p.staerke]||0;
+  const materialFehlt=!(preisTafel>0)&&flaecheM2>0;
+  const euroM2=preisTafel>0?preisTafel/tafelM2:0;
+  const material=flaecheM2*euroM2*(1+s.verschnitt/100);
+  const pierceFaktor=p.pierce>s.pSchwelle?s.pFaktor:1;
+  const pierce=p.pierce*s.euroPierce*pierceFaktor;
+  const schnitt=(p.cut/10)*s.euroCm;
+  let nach=0;const nachItems=[];
+  for(const n of NACH){if(p.nach&&p.nach[n.id]){const base=n.basis==="length"?(p.cut/1000):flaecheM2;const c=(s.nachRates[n.id]||0)*base;nach+=c;nachItems.push({name:n.name,c});}}
+  const ruestAuftrag=(s.ruestMin/60)*s.satz;
+  const stk=Math.max(1,p.stk||1);
+  const ruestProTeil=ruestAuftrag/stk;
+  const basis=material+pierce+schnitt+nach+ruestProTeil;
+  const margeBetrag=basis*(s.marge/100);
+  const ziel=basis+margeBetrag;
+  const rabFaktor=1+(p.rabatt||0)/100;
+  const preisProTeil=ziel*rabFaktor;
+  const effMarge=basis>0?(preisProTeil/basis-1)*100:0;
+  const auftragNetto=preisProTeil*stk;
+  return {flaecheM2,flaecheCm2,tafelM2,euroM2,preisTafel,materialFehlt,
+    material,pierce,pierceFaktor,schnitt,nach,nachItems,ruestProTeil,ruestAuftrag,
+    basis,margeBetrag,ziel,preisProTeil,effMarge,auftragNetto,stk,
+    pierceHoch:pierceFaktor>1};
+}
+const eur=v=>v.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+"\u00A0€";
+const eur0=v=>v.toLocaleString("de-DE",{maximumFractionDigits:0})+"\u00A0€";
+
+/* ---------- UI Aufbau ---------- */
+function buildStatic(){
+  const chips=document.getElementById("staerkeChips");
+  chips.innerHTML=STAERKEN.map(s=>`<button class="chip" data-s="${s}">${s} mm</button>`).join("");
+  chips.onclick=e=>{const b=e.target.closest(".chip");if(!b)return;part.staerke=+b.dataset.s;syncPart();render();};
+  document.getElementById("i_tafel").innerHTML=TAFELN.map(t=>`<option value="${t.id}">${t.name} (${t.b/1000}×${t.h/1000} m)</option>`).join("");
+  const tg=document.getElementById("nachToggles");
+  tg.innerHTML=NACH.map(n=>`<label class="tg" data-n="${n.id}"><input type="checkbox" data-n="${n.id}"><span>${n.name}</span><span class="r" id="rate_${n.id}"></span></label>`).join("");
+  tg.onchange=e=>{const id=e.target.dataset.n;if(!id)return;part.nach[id]=e.target.checked;syncPart();render();};
+  const ns=document.getElementById("nachSatzWrap");
+  ns.innerHTML=NACH.map(n=>`<label class="f"><span>${n.name}</span><div class="suffix"><input class="in num" data-nr="${n.id}" type="number" step="${n.basis==='area'?'1':'0.1'}"><span class="u">${n.unit}</span></div></label>`).join("");
+  ns.oninput=e=>{const id=e.target.dataset.nr;if(!id)return;state.settings.nachRates[id]=+e.target.value||0;persist();render();};
+  document.getElementById("cmpTable").onclick=e=>{const tr=e.target.closest("tr[data-s]");if(!tr)return;part.staerke=+tr.dataset.s;render();};
+  document.getElementById("savedSearch").oninput=renderSaved;
+  const ds=document.getElementById("dxfStaerke");
+  ds.innerHTML=STAERKEN.map(s=>`<button class="chip" data-s="${s}">${s} mm</button>`).join("");
+  ds.onclick=e=>{const b=e.target.closest(".chip");if(!b||!dxfJob)return;dxfJob.staerke=+b.dataset.s;render();};
+  document.getElementById("dxfTafel").innerHTML=TAFELN.map(t=>`<option value="${t.id}">${t.name} (${t.b/1000}×${t.h/1000} m)</option>`).join("");
+  const dn=document.getElementById("dxfNachToggles");
+  dn.innerHTML=NACH.map(n=>`<label class="tg" data-n="${n.id}"><input type="checkbox" data-dn="${n.id}"><span>${n.name}</span><span class="r" id="dxfrate_${n.id}"></span></label>`).join("");
+  dn.onchange=e=>{const id=e.target.dataset.dn;if(!id||!dxfJob)return;dxfJob.nach=dxfJob.nach||{};dxfJob.nach[id]=e.target.checked;render();};
+  buildMatTable();
+}
+function buildMatTable(){
+  const t=document.getElementById("matTable");
+  let h="<thead><tr><th>Stärke</th>"+TAFELN.map(x=>`<th>${x.name}</th>`).join("")+"</tr></thead><tbody>";
+  for(const s of STAERKEN){
+    h+=`<tr><td class="lbl">${s} mm</td>`+TAFELN.map(x=>`<td><input type="number" step="0.01" data-taf="${x.id}" data-s="${s}"></td>`).join("")+"</tr>";
+  }
+  t.innerHTML=h+"</tbody>";
+  t.oninput=e=>{const taf=e.target.dataset.taf,s=e.target.dataset.s;if(!taf)return;
+    state.settings.preis[taf][s]=+e.target.value||0;persist();render();fillMatTable();};
+}
+function fillMatTable(){
+  document.querySelectorAll("#matTable input").forEach(inp=>{
+    const v=state.settings.preis[inp.dataset.taf][inp.dataset.s]||0;
+    inp.value=v||"";inp.classList.toggle("zero",!(v>0));
+  });
+}
+
+/* ---------- Render ---------- */
+function bind(id,key,obj,after){const el=document.getElementById(id);el.oninput=()=>{obj[key]=el.type==="number"?(+el.value):el.value;if(after)after();syncPart();render();};}
+function fillSettings(){
+  const s=state.settings;
+  const m={s_pierce:"euroPierce",s_cm:"euroCm",s_marge:"marge",s_pschwelle:"pSchwelle",s_pfaktor:"pFaktor",s_verschnitt:"verschnitt",s_ruestmin:"ruestMin",s_satz:"satz",s_mwst:"mwst"};
+  for(const id in m)document.getElementById(id).value=s[m[id]];
+  for(const n of NACH)document.querySelector(`[data-nr="${n.id}"]`).value=s.nachRates[n.id];
+  fillMatTable();
+}
+function bindSettings(){
+  const m={s_pierce:"euroPierce",s_cm:"euroCm",s_marge:"marge",s_pschwelle:"pSchwelle",s_pfaktor:"pFaktor",s_verschnitt:"verschnitt",s_ruestmin:"ruestMin",s_satz:"satz",s_mwst:"mwst"};
+  for(const id in m){const key=m[id];const el=document.getElementById(id);
+    el.oninput=()=>{state.settings[key]=+el.value||0;persist();render();};}
+}
+function fillPart(){
+  document.getElementById("i_name").value=part.name;
+  document.getElementById("i_tafel").value=part.tafel;
+  document.getElementById("i_stk").value=part.stk;
+  document.getElementById("i_x").value=part.x;
+  document.getElementById("i_y").value=part.y;
+  document.getElementById("i_pierce").value=part.pierce;
+  document.getElementById("i_cut").value=part.cut;
+  document.getElementById("i_note").value=part.note;
+  document.getElementById("i_rab").value=part.rabatt;
+  document.querySelectorAll("#staerkeChips .chip").forEach(c=>c.classList.toggle("on",+c.dataset.s===part.staerke));
+  NACH.forEach(n=>{const cb=document.querySelector(`#nachToggles input[data-n="${n.id}"]`);cb.checked=!!(part.nach&&part.nach[n.id]);cb.closest(".tg").classList.toggle("on",cb.checked);});
+}
+function syncPart(){/* part bereits per bind aktualisiert */}
+
+function render(){
+  const s=state.settings;
+  NACH.forEach(n=>document.getElementById("rate_"+n.id).textContent=eur(s.nachRates[n.id]*1).replace("\u00A0€","")+" "+n.unit);
+  document.querySelectorAll("#nachToggles .tg").forEach(tg=>tg.classList.toggle("on",tg.querySelector("input").checked));
+  const jobMode=!!dxfJob;
+  document.getElementById("teilCard").classList.toggle("locked",jobMode);
+  document.getElementById("teilLock").style.display=jobMode?"flex":"none";
+  document.getElementById("cmpCard").classList.toggle("locked",jobMode);
+  if(jobMode)renderJobMode(s);else renderPartMode(s);
+  renderCmp();renderSaved();
+  document.querySelectorAll("#staerkeChips .chip").forEach(c=>c.classList.toggle("on",+c.dataset.s===part.staerke));
+  if(typeof updateStore==="function")updateStore();
+  renderDxf();
+}
+function sellShares(costs,netto){
+  const total=costs.reduce((a,b)=>a+b,0);
+  if(total<=0)return costs.map(()=>0);
+  const rounded=costs.map(c=>Math.round(c/total*netto*100)/100);
+  let diff=Math.round((netto-rounded.reduce((a,b)=>a+b,0))*100)/100;
+  if(Math.abs(diff)>=0.005){let mi=0;for(let i=1;i<rounded.length;i++)if(rounded[i]>rounded[mi])mi=i;rounded[mi]=Math.round((rounded[mi]+diff)*100)/100;}
+  return rounded;
+}
+function renderPartMode(s){
+  const r=calc(part,s);
+  let wh="";
+  if(r.materialFehlt)wh+=warnRow(`Für ${part.staerke} mm · ${tafelById(part.tafel).name} ist kein Materialpreis hinterlegt. Material wird mit 0 € gerechnet — Preis in den Stammdaten ergänzen.`);
+  if(r.preisProTeil<r.basis&&r.basis>0)wh+=warnRow(`Verkaufspreis liegt unter den Selbstkosten (Verlust von ${eur(r.basis-r.preisProTeil)} pro Stück).`,true);
+  document.getElementById("warnArea").innerHTML=wh;
+  const stk=r.stk;
+  const pos=[];
+  pos.push({l:"Material",s:`${num(r.flaecheM2,4)} m²`+(stk>1?` · ${stk} Stk`:""),c:r.material*stk});
+  pos.push({l:"Einstiche",s:`${part.pierce} pro Teil`+(stk>1?` · ${stk} Stk`:""),c:r.pierce*stk});
+  pos.push({l:"Schnitt",s:`${num(part.cut/10,1)} cm`+(stk>1?` · ${stk} Stk`:""),c:r.schnitt*stk});
+  if(r.nach>0)pos.push({l:"Nachbearbeitung",s:r.nachItems.map(x=>x.name).join(", "),c:r.nach*stk});
+  if(r.ruestProTeil>0)pos.push({l:"Rüsten",s:`${s.ruestMin} min`,c:r.ruestProTeil*stk});
+  const sell=sellShares(pos.map(p=>p.c),r.auftragNetto);
+  document.getElementById("breakdown").innerHTML=pos.map((p,i)=>brk(p.l,p.s,sell[i])).join("");
+  // intern
+  document.getElementById("selbst").textContent=eur(r.basis)+" / Stück";
+  document.getElementById("margeLbl").textContent=`${s.marge} %`;
+  document.getElementById("zielPreis").textContent=eur(r.ziel)+" / Stück";
+  document.getElementById("rabVal").innerHTML=(part.rabatt>0?"+":"")+part.rabatt+"&nbsp;%";
+  document.getElementById("i_rab").value=part.rabatt;
+  document.getElementById("mrgInfo").innerHTML=part.rabatt!==0?`Preis nach Anpassung: <b>${eur(r.preisProTeil)}</b>/Stück · effektive Marge <b class="${r.effMarge<0?'loss':''}">${num(r.effMarge,1)} %</b>`:`effektive Marge <b>${num(r.effMarge,1)} %</b>`;
+  // Kundenpreis (netto betont)
+  const mw=r.auftragNetto*s.mwst/100;
+  document.getElementById("kName").textContent=part.name||"Teil";
+  document.getElementById("kDate").textContent=new Date().toLocaleDateString("de-DE");
+  document.getElementById("kStk").textContent=r.stk>1?`${eur(r.preisProTeil)} / Stück`:"";
+  document.getElementById("kNetMeta").textContent=r.stk>1?` · ${r.stk} Stück`:"";
+  document.getElementById("kNetto").textContent=eur(r.auftragNetto);
+  document.getElementById("kMwst").textContent=`zzgl. ${s.mwst}% MwSt ${eur(mw)}`;
+  document.getElementById("kBruttoLbl").textContent=`Brutto inkl. ${s.mwst}% MwSt`;
+  document.getElementById("kBrutto").textContent=eur(r.auftragNetto+mw);
+  const editing=state.list.some(x=>x.id===part.id&&x.kind!=="job");
+  const eb=document.getElementById("editBadge");
+  eb.textContent=editing?("bearbeitet: "+(part.name||"ohne Name")):"";eb.classList.toggle("show",editing);
+  document.getElementById("saveLbl").textContent=editing?"Änderungen speichern":"Kalkulation speichern";
+  document.getElementById("mbZielLbl").textContent="Netto";document.getElementById("mbOrderLbl").textContent=`Brutto inkl. ${s.mwst}%`;
+  document.getElementById("mbZiel").textContent=eur(r.auftragNetto);document.getElementById("mbOrder").textContent=eur(r.auftragNetto+mw);
+}
+function renderJobMode(s){
+  const r=calcJob(dxfJob,s);
+  let wh="";
+  if(r.fehlt)wh+=warnRow(`Für ${dxfJob.staerke} mm · ${tafelById(dxfJob.tafel).name} ist kein Materialpreis hinterlegt. Material = 0 € — in den Stammdaten ergänzen.`);
+  if(r.preis<r.basis&&r.basis>0)wh+=warnRow(`Auftragspreis liegt unter den Selbstkosten (Verlust ${eur(r.basis-r.preis)}).`,true);
+  document.getElementById("warnArea").innerHTML=wh;
+  const totLen=(dxfJob.parts.reduce((a,p)=>a+p.cut*(p.qty||1),0)/1000).toFixed(2);
+  const totP=dxfJob.parts.reduce((a,p)=>a+p.pierce*(p.qty||1),0);
+  const pos=[];
+  pos.push({l:"Material",s:`${dxfJob.parts.length} Teile · ${dxfJob.staerke} mm · ${tafelById(dxfJob.tafel).name}`,c:r.mat});
+  pos.push({l:"Schnitt",s:`${totLen} m`,c:r.cut});
+  pos.push({l:"Einstiche",s:`${totP} Stück`,c:r.pierce});
+  if(r.nach>0)pos.push({l:"Nachbearbeitung",s:NACH.filter(n=>dxfJob.nach&&dxfJob.nach[n.id]).map(n=>n.name).join(", "),c:r.nach});
+  if(r.ruest>0)pos.push({l:"Rüsten",s:`${dxfJob.ruestMin} min`,c:r.ruest});
+  const sell=sellShares(pos.map(p=>p.c),r.preis);
+  document.getElementById("breakdown").innerHTML=pos.map((p,i)=>brk(p.l,p.s,sell[i])).join("");
+  // intern
+  document.getElementById("selbst").textContent=eur(r.basis);
+  document.getElementById("margeLbl").textContent=`${s.marge} %`;
+  document.getElementById("zielPreis").textContent=eur(r.ziel);
+  document.getElementById("rabVal").innerHTML=(dxfJob.rabatt>0?"+":"")+dxfJob.rabatt+"&nbsp;%";
+  document.getElementById("i_rab").value=dxfJob.rabatt;
+  document.getElementById("mrgInfo").innerHTML=`effektive Marge <b class="${r.effMarge<0?'loss':''}">${num(r.effMarge,1)} %</b>`;
+  // Kundenpreis (netto betont)
+  const mw=r.preis*s.mwst/100;
+  document.getElementById("kName").textContent=dxfJob.name||"Auftrag";
+  document.getElementById("kDate").textContent=new Date().toLocaleDateString("de-DE");
+  document.getElementById("kStk").textContent=`${dxfJob.parts.length} Teile · ${dxfJob.staerke} mm`;
+  document.getElementById("kNetMeta").textContent="";
+  document.getElementById("kNetto").textContent=eur(r.preis);
+  document.getElementById("kMwst").textContent=`zzgl. ${s.mwst}% MwSt ${eur(mw)}`;
+  document.getElementById("kBruttoLbl").textContent=`Brutto inkl. ${s.mwst}% MwSt`;
+  document.getElementById("kBrutto").textContent=eur(r.preis+mw);
+  const editing=state.list.some(x=>x.id===dxfJob.id);
+  const eb=document.getElementById("editBadge");
+  eb.textContent=editing?("Auftrag: "+(dxfJob.name||"")):"DXF-Auftrag";eb.classList.add("show");
+  document.getElementById("saveLbl").textContent=editing?"Auftrag aktualisieren":"Auftrag speichern";
+  document.getElementById("mbZielLbl").textContent="Netto";document.getElementById("mbOrderLbl").textContent=`Brutto inkl. ${s.mwst}%`;
+  document.getElementById("mbZiel").textContent=eur(r.preis);document.getElementById("mbOrder").textContent=eur(r.preis+mw);
+}
+
+function warnRow(t,loss){return `<div class="warn-box"><svg class="ic" viewBox="0 0 24 24" style="flex:none;margin-top:1px"><use href="#warn"/></svg><span class="${loss?'loss':''}">${t}</span></div>`;}
+function brk(l,sub,v){return `<li><span class="lbl">${l}<small>${sub}</small></span><span class="v">${eur(v)}</span></li>`;}
+function num(v,d){return (v||0).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});}
+
+function renderCmp(){
+  const s=state.settings,tb=document.querySelector("#cmpTable tbody");
+  tb.innerHTML=STAERKEN.map(st=>{
+    const r=calc({...part,staerke:st},s);
+    const matCell=r.materialFehlt?`<span class="mini">fehlt</span>`:eur(r.material);
+    return `<tr data-s="${st}" class="${st===part.staerke?'active':''}"><td>${st} mm</td><td class="num">${matCell}</td><td class="num">${eur(r.basis)}</td><td class="num">${eur(r.ziel)}</td></tr>`;
+  }).join("");
+}
+function renderSaved(){
+  const all=state.list;
+  const q=((document.getElementById("savedSearch")||{}).value||"").toLowerCase().trim();
+  const list=q?all.filter(p=>(p.name||"").toLowerCase().includes(q)):all;
+  const wrap=document.getElementById("savedList");
+  document.getElementById("savedCount").textContent=all.length?`(${all.length})`:"";
+  if(!all.length){wrap.innerHTML=`<div class="empty">Noch keine Kalkulationen gespeichert.<br>Teil ausfüllen und „Kalkulation speichern" drücken.</div>`;return;}
+  if(!list.length){wrap.innerHTML=`<div class="empty">Keine Treffer für „${escape(q)}".</div>`;return;}
+  wrap.innerHTML=list.map(p=>{
+    if(p.kind==="job"){
+      const rj=calcJob(p,state.settings);
+      return `<div class="sv"><div class="info"><b>${escape(p.name)||"(Auftrag)"}</b>
+        <small>DXF-Auftrag · ${p.parts.length} Teile · ${p.staerke} mm · ${tafelById(p.tafel).name}${p.savedBy?" · "+escape(p.savedBy):""}</small></div>
+        <span class="pp">${eur(rj.preis)}</span>
+        <div class="acts">
+          <button class="iconbtn" data-act="loadjob" data-id="${p.id}" title="Auftrag laden"><svg class="ic" viewBox="0 0 24 24"><use href="#dl"/></svg></button>
+          <button class="iconbtn del" data-act="del" data-id="${p.id}" title="Löschen"><svg class="ic" viewBox="0 0 24 24"><use href="#trash"/></svg></button>
+        </div></div>`;
+    }
+    const r=calc(p,state.settings);
+    return `<div class="sv"><div class="info"><b>${escape(p.name)||"(ohne Name)"}</b>
+      <small>${p.staerke} mm · ${tafelById(p.tafel).name} · ${p.x}×${p.y} mm · ${p.stk} Stk${p.savedBy?" · "+escape(p.savedBy):""}</small></div>
+      <span class="pp">${eur(r.preisProTeil)}</span>
+      <div class="acts">
+        <button class="iconbtn" data-act="load" data-id="${p.id}" title="Laden"><svg class="ic" viewBox="0 0 24 24"><use href="#dl"/></svg></button>
+        <button class="iconbtn" data-act="dup" data-id="${p.id}" title="Duplizieren"><svg class="ic" viewBox="0 0 24 24"><use href="#copy"/></svg></button>
+        <button class="iconbtn del" data-act="del" data-id="${p.id}" title="Löschen"><svg class="ic" viewBox="0 0 24 24"><use href="#trash"/></svg></button>
+      </div></div>`;
+  }).join("");
+}
+function escape(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+/* ---------- Aktionen ---------- */
+document.getElementById("savedList").onclick=e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;const id=b.dataset.id,p=state.list.find(x=>x.id===id);if(!p)return;
+  if(b.dataset.act==="loadjob"){loadJob(id);return;}
+  if(b.dataset.act==="load"){part=JSON.parse(JSON.stringify(p));fillPart();render();toast("geladen");window.scrollTo({top:0,behavior:"smooth"});}
+  if(b.dataset.act==="dup"){const c=JSON.parse(JSON.stringify(p));c.id=cryptoId();c.name=(p.name||"")+" (Kopie)";state.list.unshift(c);persist();render();toast("dupliziert");}
+  if(b.dataset.act==="del"){if(confirm("Diese Kalkulation löschen?")){state.list=state.list.filter(x=>x.id!==id);persist();render();toast("gelöscht");}}
+};
+document.getElementById("btnNew").onclick=()=>{dxfJob=null;part=blankPart();fillPart();render();toast("neue Kalkulation");window.scrollTo({top:0,behavior:"smooth"});};
+document.getElementById("btnSpeichern").onclick=async()=>{
+  if(dxfJob){dxfSaveJob();return;}
+  const save=JSON.parse(JSON.stringify(part));
+  save.savedBy=state.user||document.getElementById("userName").value||"";
+  save.savedAt=Date.now();
+  const i=state.list.findIndex(x=>x.id===save.id);
+  if(i>=0)state.list[i]=save;else state.list.unshift(save);
+  part=JSON.parse(JSON.stringify(save));
+  persist();render();toast(i>=0?"aktualisiert":"übernommen");
+  if(dbxConnected())dbxPushSafe(false);
+};
+document.getElementById("userName").oninput=e=>{state.user=e.target.value;persist();};
+document.getElementById("i_rab").oninput=e=>{if(dxfJob)dxfJob.rabatt=+e.target.value;else part.rabatt=+e.target.value;render();};
+
+document.getElementById("btnReset").onclick=()=>{if(confirm("Sätze und Materialpreise auf Standard zurücksetzen? (Gespeicherte Kalkulationen bleiben erhalten)")){state.settings=defaultSettings();persist();fillSettings();render();toast("Stammdaten zurückgesetzt");}};
+
+/* ---------- Speicher: Datei / Dropbox ---------- */
+function exportData(){return JSON.stringify({app:"cnc-rechner",version:1,exportedAt:new Date().toISOString(),settings:state.settings,list:state.list},null,2);}
+function importData(txt){
+  const j=JSON.parse(txt);
+  if(!j||!j.settings)throw new Error("Kein gültiges Kalkulationsfile.");
+  const d=defaultSettings();
+  state.settings={...d,...j.settings,nachRates:{...d.nachRates,...(j.settings.nachRates||{})},preis:mergePreis(d.preis,j.settings.preis)};
+  if(state.settings.nachV!==2){state.settings.nachRates={...d.nachRates};state.settings.nachV=2;}
+  state.list=Array.isArray(j.list)?j.list:[];
+  persist();fillSettings();fillPart();render();
+}
+const fsSupported=("showSaveFilePicker"in window)&&window.isSecureContext;
+
+document.getElementById("btnExport").onclick=()=>downloadJSON();
+function downloadJSON(){
+  const blob=new Blob([exportData()],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="cnc-kalkulationen.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("JSON exportiert");
+}
+document.getElementById("btnImport").onclick=()=>document.getElementById("fileIn").click();
+document.getElementById("fileIn").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{importData(await f.text());toast("importiert");}catch(err){alert("Fehler: "+err.message);}
+  e.target.value="";
+};
+
+document.getElementById("btnSave").onclick=async()=>{
+  if(dbxConnected()){await dbxPushSafe(true);return;}
+  if(fsSupported){
+    try{
+      if(!fileHandle){fileHandle=await window.showSaveFilePicker({suggestedName:"cnc-kalkulationen.json",types:[{description:"JSON",accept:{"application/json":[".json"]}}]});}
+      const w=await fileHandle.createWritable();await w.write(exportData());await w.close();
+      setStoreMsg("in Datei gespeichert");toast("auf Dropbox gespeichert");render();
+    }catch(err){if(err.name!=="AbortError")alert("Speichern fehlgeschlagen: "+err.message);}
+  }else{downloadJSON();}
+};
+document.getElementById("btnLoad").onclick=async()=>{
+  if(dbxConnected()){try{await dbxPull(false);}catch(e){alert("Laden fehlgeschlagen: "+e.message);}return;}
+  if(fsSupported){
+    try{
+      const [h]=await window.showOpenFilePicker({types:[{description:"JSON",accept:{"application/json":[".json"]}}]});
+      fileHandle=h;const f=await h.getFile();importData(await f.text());setStoreMsg("mit Datei verbunden");toast("aus Dropbox geladen");
+    }catch(err){if(err.name!=="AbortError")alert("Laden fehlgeschlagen: "+err.message);}
+  }else{document.getElementById("fileIn").click();}
+};
+function setStoreMsg(m){document.getElementById("storeMsg").textContent=m;}
+
+/* Toast */
+let toastT;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),1800);}
+
+/* ---------- Dropbox (PKCE, kein Secret) ---------- */
+const DBX_PATH="/cnc-kalkulationen.json";
+const redirectUri=()=>location.origin+location.pathname;
+const dbxKey=()=>(localStorage.getItem("dbx_appkey")||"").trim();
+function dbxConnected(){return !!localStorage.getItem("dbx_refresh");}
+function b64url(buf){return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+async function sha256(s){return await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));}
+function randVerifier(){const a=new Uint8Array(64);crypto.getRandomValues(a);const cs="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";return Array.from(a,x=>cs[x%cs.length]).join("");}
+
+async function dbxConnect(){
+  if(!window.isSecureContext){alert("Dropbox-Login braucht eine https-Adresse. Aus einer lokalen Datei (file://) geht es nicht — die App bitte gehostet öffnen.");return;}
+  if(!dbxKey()){alert("Bitte zuerst den Dropbox App-Key in den Stammdaten eintragen.");document.querySelector("details.settings").open=true;return;}
+  const v=randVerifier();localStorage.setItem("pkce_verifier",v);
+  const ch=b64url(await sha256(v));
+  const u=new URL("https://www.dropbox.com/oauth2/authorize");
+  u.search=new URLSearchParams({client_id:dbxKey(),response_type:"code",code_challenge:ch,code_challenge_method:"S256",token_access_type:"offline",redirect_uri:redirectUri(),scope:"account_info.read files.content.write files.content.read"}).toString();
+  location.assign(u.toString());
+}
+async function dbxHandleRedirect(){
+  const p=new URLSearchParams(location.search);const code=p.get("code");
+  if(!code)return false;
+  const v=localStorage.getItem("pkce_verifier")||"";
+  try{
+    const r=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:new URLSearchParams({code,grant_type:"authorization_code",client_id:dbxKey(),code_verifier:v,redirect_uri:redirectUri()})});
+    const d=await r.json();
+    if(d.refresh_token)localStorage.setItem("dbx_refresh",d.refresh_token);
+    if(d.access_token){localStorage.setItem("dbx_access",d.access_token);localStorage.setItem("dbx_exp",Date.now()+((+d.expires_in||14400)-60)*1000);}
+    history.replaceState({},"",redirectUri());
+    if(!d.refresh_token&&!d.access_token)throw new Error(d.error_description||d.error||"keine Tokens erhalten");
+    localStorage.removeItem("pkce_verifier");
+    await dbxAccount();await dbxPull(true);toast("mit Dropbox verbunden");
+  }catch(e){alert("Dropbox-Verbindung fehlgeschlagen: "+e.message);}
+  return true;
+}
+async function dbxToken(){
+  const rt=localStorage.getItem("dbx_refresh");if(!rt)throw new Error("nicht mit Dropbox verbunden");
+  const exp=+localStorage.getItem("dbx_exp")||0,at=localStorage.getItem("dbx_access");
+  if(at&&Date.now()<exp)return at;
+  const r=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:new URLSearchParams({grant_type:"refresh_token",refresh_token:rt,client_id:dbxKey()})});
+  const d=await r.json();if(!d.access_token)throw new Error("Sitzung abgelaufen – bitte neu verbinden");
+  localStorage.setItem("dbx_access",d.access_token);localStorage.setItem("dbx_exp",Date.now()+((+d.expires_in||14400)-60)*1000);
+  return d.access_token;
+}
+async function dbxAccount(){try{const at=await dbxToken();
+  const r=await fetch("https://api.dropboxapi.com/2/users/get_current_account",{method:"POST",headers:{"Authorization":"Bearer "+at}});
+  const d=await r.json();localStorage.setItem("dbx_acct",(d&&d.name&&d.name.display_name)||"");updateStore();}catch(e){}}
+async function dbxPush(){
+  const at=await dbxToken();
+  const r=await fetch("https://content.dropboxapi.com/2/files/upload",{method:"POST",
+    headers:{"Authorization":"Bearer "+at,"Dropbox-API-Arg":JSON.stringify({path:DBX_PATH,mode:"overwrite",mute:true}),"Content-Type":"application/octet-stream"},
+    body:exportData()});
+  if(!r.ok)throw new Error("Upload-Fehler "+r.status);
+}
+async function dbxPushSafe(announce){try{await dbxPush();state.meta.syncedAt=Date.now();persist();updateStore();if(announce)toast("in Dropbox gespeichert");}
+  catch(e){updateStore();if(!navigator.onLine)toast("offline – wird beim nächsten Speichern übertragen");else alert("Speichern in Dropbox fehlgeschlagen: "+e.message);}}
+let lastPull=0;
+async function dbxPull(silent){
+  const at=await dbxToken();
+  const r=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",
+    headers:{"Authorization":"Bearer "+at,"Dropbox-API-Arg":JSON.stringify({path:DBX_PATH})}});
+  if(r.status===409){if(!silent)toast("noch keine Datei in Dropbox – erst speichern");return;}
+  if(!r.ok)throw new Error("Download-Fehler "+r.status);
+  importData(await r.text());lastPull=Date.now();updateStore();if(!silent)toast("aus Dropbox geladen");
+}
+function dbxDisconnect(){["dbx_refresh","dbx_access","dbx_exp","dbx_acct"].forEach(k=>localStorage.removeItem(k));updateStore();toast("Dropbox getrennt");}
+
+function updateStore(){
+  const dot=document.getElementById("storeDot"),msg=document.getElementById("storeMsg"),b=document.getElementById("btnDbx");
+  if(dbxConnected()){
+    dot.classList.add("live");
+    const acct=localStorage.getItem("dbx_acct")||"";
+    msg.textContent=navigator.onLine?("Dropbox"+(acct?" · "+acct:"")):"Dropbox · offline";
+    b.innerHTML='<svg class="ic" viewBox="0 0 24 24"><use href="#cloud"/></svg> Verbunden';b.title="Mit Dropbox verbunden – klicken zum Trennen";
+  }else{
+    dot.classList.toggle("live",!!fileHandle);
+    msg.textContent=fileHandle?"mit Datei verbunden":(fsSupported?"lokal":"lokal · Export/Import");
+    b.innerHTML='<svg class="ic" viewBox="0 0 24 24"><use href="#cloud"/></svg> Dropbox';b.title="Mit Dropbox verbinden";
+  }
+}
+function fillDbxSettings(){
+  document.getElementById("s_dbxkey").value=dbxKey();
+  document.getElementById("s_redirect").value=redirectUri();
+  const w=document.getElementById("dbxWarn");
+  w.innerHTML=window.isSecureContext?"":'<div class="warn-box"><svg class="ic" viewBox="0 0 24 24" style="flex:none;margin-top:1px"><use href="#warn"/></svg><span>Diese Seite läuft nicht über https — die Dropbox-Anmeldung ist deaktiviert. App bitte gehostet öffnen (z. B. GitHub Pages) oder über localhost.</span></div>';
+}
+document.getElementById("btnDbx").onclick=()=>{if(dbxConnected()){if(confirm("Dropbox-Verbindung trennen?"))dbxDisconnect();}else dbxConnect();};
+document.getElementById("s_dbxkey").oninput=e=>{localStorage.setItem("dbx_appkey",e.target.value.trim());};
+document.getElementById("btnDbxConnect").onclick=dbxConnect;
+document.getElementById("btnDbxPull").onclick=()=>dbxPull(false).catch(e=>alert("Laden fehlgeschlagen: "+e.message));
+document.getElementById("btnDbxPush").onclick=()=>dbxPushSafe(true);
+document.getElementById("btnDbxOff").onclick=()=>{if(confirm("Dropbox-Verbindung trennen?"))dbxDisconnect();};
+window.addEventListener("online",()=>{updateStore();if(dbxConnected())dbxPull(true).catch(()=>{});});
+window.addEventListener("offline",updateStore);
+window.addEventListener("focus",()=>{if(dbxConnected()&&navigator.onLine&&Date.now()-lastPull>5000)dbxPull(true).catch(()=>{});});
+
+const DXF=(function(){
+// ---- Minimaler DXF-Parser + Konturanalyse (Vanilla JS, browser+node) ----
+function parseDXF(text){
+  const lines=text.split(/\r\n|\r|\n/);
+  let i=0; const pairs=[];
+  while(i+1<lines.length){ const code=parseInt(lines[i].trim(),10); const val=lines[i+1]; pairs.push([code,val]); i+=2; }
+  // ENTITIES-Bereich finden
+  let start=0;
+  for(let k=0;k<pairs.length-1;k++){ if(pairs[k][0]===0&&pairs[k][1].trim()==="SECTION"&&pairs[k+1][0]===2&&pairs[k+1][1].trim()==="ENTITIES"){start=k+2;break;} }
+  const ents=[]; let cur=null;
+  for(let k=start;k<pairs.length;k++){
+    const [c,vRaw]=pairs[k]; const v=vRaw.trim();
+    if(c===0){
+      if(v==="ENDSEC")break;
+      if(cur)ents.push(cur);
+      cur={type:v,codes:{},xs:[],ys:[],knots:[],weights:[],bulges:[],vbulge:[]};
+      continue;
+    }
+    if(!cur)continue;
+    const f=parseFloat(v);
+    if(c===10){cur.xs.push(f);cur.vbulge.push(0);}
+    else if(c===20)cur.ys.push(f);
+    else if(c===11){cur.x1=f;}
+    else if(c===21){cur.y1=f;}
+    else if(c===40){cur.knots.push(f); if(cur.r40===undefined)cur.r40=f; cur.last40=f;}
+    else if(c===41){cur.weights.push(f); cur.c41=f;}
+    else if(c===42){cur.c42=f; if(cur.xs.length)cur.vbulge[cur.xs.length-1]=f; cur.bulges.push(f);}
+    else if(c===50)cur.a0=f;
+    else if(c===51)cur.a1=f;
+    else if(c===70)cur.flags=parseInt(v,10);
+    else if(c===71)cur.degree=parseInt(v,10);
+    cur.codes[c]=v;
+  }
+  if(cur)ents.push(cur);
+  return ents;
+}
+
+const TAU=Math.PI*2;
+function arcPts(cx,cy,r,a0,a1,ccw=true){
+  let s=a0*Math.PI/180,e=a1*Math.PI/180;
+  if(ccw){ if(e<=s)e+=TAU; } else { if(e>=s)e-=TAU; }
+  const span=Math.abs(e-s), n=Math.max(6,Math.ceil(span/(Math.PI/36)));
+  const out=[]; for(let i=0;i<=n;i++){const t=s+(e-s)*i/n; out.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);} return out;
+}
+function bulgeArc(p0,p1,b){
+  if(Math.abs(b)<1e-9)return [p0,p1];
+  const ang=4*Math.atan(b);                 // eingeschlossener Winkel (Vorzeichen=Drehsinn)
+  const dx=p1[0]-p0[0],dy=p1[1]-p0[1],L=Math.hypot(dx,dy);
+  if(L<1e-12)return [p0,p1];
+  const R=L/(2*Math.sin(Math.abs(ang)/2));
+  const mx=(p0[0]+p1[0])/2,my=(p0[1]+p1[1])/2;
+  const h=(L/2)/Math.tan(ang/2);            // Abstand Sehnenmitte->Mittelpunkt (vorzeichenbehaftet)
+  const nx=-dy/L,ny=dx/L;                    // Sehnen-Normale (+90°)
+  const C=[mx+nx*h, my+ny*h];
+  const s=Math.atan2(p0[1]-C[1],p0[0]-C[0]);
+  const n=Math.max(6,Math.ceil(Math.abs(ang)/(Math.PI/36)));
+  const out=[]; for(let i=0;i<=n;i++){const t=s+ang*i/n; out.push([C[0]+R*Math.cos(t),C[1]+R*Math.sin(t)]);} return out;
+}
+function bspline(P,U,W,deg,samples){
+  const n=P.length-1; const out=[];
+  const u0=U[deg], u1=U[n+1];
+  for(let s=0;s<=samples;s++){
+    let u=u0+(u1-u0)*s/samples; if(u>=u1)u=u1-1e-9; if(u<u0)u=u0;
+    let k=deg; while(k<n&&U[k+1]<=u)k++;
+    const d=[]; for(let j=0;j<=deg;j++){const idx=k-deg+j; const w=W&&W.length?W[idx]:1; d[j]=[P[idx][0]*w,P[idx][1]*w,w];}
+    for(let r=1;r<=deg;r++){ for(let j=deg;j>=r;j--){ const ii=k-deg+j; const den=U[ii+deg-r+1]-U[ii]; const a=den===0?0:(u-U[ii])/den;
+      d[j]=[(1-a)*d[j-1][0]+a*d[j][0],(1-a)*d[j-1][1]+a*d[j][1],(1-a)*d[j-1][2]+a*d[j][2]]; } }
+    out.push([d[deg][0]/d[deg][2],d[deg][1]/d[deg][2]]);
+  }
+  return out;
+}
+function entityPolyline(e){
+  const t=e.type;
+  if(t==="LINE")return [[e.xs[0],e.ys[0]],[e.x1,e.y1]];
+  if(t==="CIRCLE"){const r=parseFloat(e.codes[40]); return arcPts(e.xs[0],e.ys[0],r,0,360);}
+  if(t==="ARC"){const r=parseFloat(e.codes[40]); return arcPts(e.xs[0],e.ys[0],r,e.a0,e.a1,true);}
+  if(t==="LWPOLYLINE"||t==="POLYLINE"){
+    const pts=[]; for(let i=0;i<e.xs.length;i++)pts.push([e.xs[i],e.ys[i]]);
+    let out=[]; const closed=(e.flags&1)===1;
+    const seq=closed?pts.concat([pts[0]]):pts;
+    for(let i=0;i<seq.length-1;i++){ const b=(e.vbulge&&e.vbulge[i])||0; const seg=bulgeArc(seq[i],seq[i+1],b); out=out.concat(i===0?seg:seg.slice(1)); }
+    return out;
+  }
+  if(t==="ELLIPSE"){
+    const cx=e.xs[0],cy=e.ys[0],mx=e.x1,my=e.y1; const ratio=parseFloat(e.codes[40]);
+    const a0=e.c41!==undefined?e.c41:0, a1=e.c42!==undefined?e.c42:TAU;
+    const major=Math.hypot(mx,my), ang=Math.atan2(my,mx);
+    let s=a0,en=a1; if(en<=s)en+=TAU; const n=Math.max(12,Math.ceil((en-s)/(Math.PI/36)));
+    const out=[]; for(let i=0;i<=n;i++){const t2=s+(en-s)*i/n; const x=major*Math.cos(t2),y=major*ratio*Math.sin(t2);
+      out.push([cx+x*Math.cos(ang)-y*Math.sin(ang), cy+x*Math.sin(ang)+y*Math.cos(ang)]);} return out;
+  }
+  if(t==="SPLINE"){
+    const P=[]; for(let i=0;i<e.xs.length;i++)P.push([e.xs[i],e.ys[i]]);
+    const deg=e.degree||3, U=e.knots, W=e.weights;
+    if(P.length<deg+1)return P.length>1?P:null;
+    if(!U||U.length<P.length+deg+1)return P; // ohne Knoten: Kontrollpolygon
+    const clen=(()=>{let l=0;for(let i=0;i<P.length-1;i++)l+=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);return l;})();
+    const samples=Math.min(200,Math.max(8,Math.ceil(clen/2)));
+    return bspline(P,U,W,deg,samples);
+  }
+  return null;
+}
+
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function chain(polys,tol){
+  let chains=polys.filter(p=>p&&p.length>=2).map(p=>p.slice());
+  let changed=true;
+  while(changed){ changed=false; const out=[]; const used=new Array(chains.length).fill(false);
+    for(let i=0;i<chains.length;i++){ if(used[i])continue; let cur=chains[i].slice(); used[i]=true; let merged=true;
+      while(merged){ merged=false;
+        for(let j=0;j<chains.length;j++){ if(used[j])continue; const cj=chains[j];
+          if(dist(cur[cur.length-1],cj[0])<tol){cur=cur.concat(cj.slice(1));used[j]=true;merged=true;}
+          else if(dist(cur[cur.length-1],cj[cj.length-1])<tol){cur=cur.concat(cj.slice().reverse().slice(1));used[j]=true;merged=true;}
+          else if(dist(cur[0],cj[cj.length-1])<tol){cur=cj.concat(cur.slice(1));used[j]=true;merged=true;}
+          else if(dist(cur[0],cj[0])<tol){cur=cj.slice().reverse().concat(cur.slice(1));used[j]=true;merged=true;}
+        }
+        if(merged)changed=true;
+      }
+      out.push(cur);
+    }
+    chains=out;
+  }
+  return chains;
+}
+function plen(p){let l=0;for(let i=0;i<p.length-1;i++)l+=dist(p[i],p[i+1]);return l;}
+function pbbox(p){let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const[x,y]of p){if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}return[x0,y0,x1,y1];}
+function parea(p){let a=0;for(let i=0;i<p.length-1;i++)a+=p[i][0]*p[i+1][1]-p[i+1][0]*p[i][1];return Math.abs(a)/2;}
+
+function analyzeDXF(text){
+  const ents=parseDXF(text);
+  const polys=ents.map(entityPolyline).filter(Boolean);
+  const tol=0.3;
+  const chains=chain(polys,tol);
+  const conts=chains.map(p=>{const closed=dist(p[0],p[p.length-1])<tol*3; return {pts:p,L:plen(p),bb:pbbox(p),closed,area:closed?parea(p):0};});
+  const closed=conts.filter(c=>c.closed&&c.area>200); // >2cm²
+  closed.sort((a,b)=>b.area-a.area);
+  const center=c=>[(c.bb[0]+c.bb[2])/2,(c.bb[1]+c.bb[3])/2];
+  const contains=(o,c)=>{const[cx,cy]=center(c);return o.bb[0]-tol<=cx&&cx<=o.bb[2]+tol&&o.bb[1]-tol<=cy&&cy<=o.bb[3]+tol&&o.area>c.area;};
+  const tops=closed.filter(c=>!closed.some(o=>o!==c&&contains(o,c)));
+  const parts=tops.map((c,idx)=>{
+    const inner=conts.filter(d=>d!==c&&{}.hasOwnProperty.call(d,'pts')&&(()=>{const[cx,cy]=center(d);return c.bb[0]-tol<=cx&&cx<=c.bb[2]+tol&&c.bb[1]-tol<=cy&&cy<=c.bb[3]+tol&&d.area<c.area;})());
+    const netArea=Math.max(0,c.area-inner.reduce((s,d)=>s+d.area,0));
+    return {x:+(c.bb[2]-c.bb[0]).toFixed(1),y:+(c.bb[3]-c.bb[1]).toFixed(1),cut:+(c.L+inner.reduce((s,d)=>s+d.L,0)).toFixed(1),pierce:1+inner.length,area:+netArea.toFixed(0),cx:center(c)[0],cy:center(c)[1]};
+  });
+  // Doppellinien: gleiche Größe+Länge+Mitte
+  parts.forEach((p,i)=>{p.dup=false;});
+  for(let i=0;i<parts.length;i++)for(let j=i+1;j<parts.length;j++){const a=parts[i],b=parts[j];
+    if(!b.dup&&Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1&&Math.abs(a.cut-b.cut)<2&&Math.hypot(a.cx-b.cx,a.cy-b.cy)<1){b.dup=true;b.dupOf=i;}}
+  // Vorschau: jede Entität einzeln zeichnen (entspricht CAD-Ansicht, keine Verkettungs-Artefakte), y für SVG gespiegelt
+  let mnx=1e18,mny=1e18,mxx=-1e18,mxy=-1e18;
+  polys.forEach(P=>{for(const pt of P){if(pt[0]<mnx)mnx=pt[0];if(pt[1]<mny)mny=pt[1];if(pt[0]>mxx)mxx=pt[0];if(pt[1]>mxy)mxy=pt[1];}});
+  if(mnx>mxx){mnx=mny=0;mxx=mxy=1;}
+  const MINSEG=Math.max(0.4,(mxx-mnx+mxy-mny)/5000);
+  const items=polys.map(P=>{let d="",lx=null,ly=null;
+    for(let k=0;k<P.length;k++){const x=Math.round(P[k][0]-mnx),y=Math.round(mxy-P[k][1]);
+      if(k===0||k===P.length-1||Math.abs(x-lx)+Math.abs(y-ly)>=MINSEG){d+=(d?"L":"M")+x+" "+y;lx=x;ly=y;}}
+    return d;}).filter(d=>d.length>3);
+  const preview={vb:[0,0,Math.max(1,Math.ceil(mxx-mnx)),Math.max(1,Math.ceil(mxy-mny))],items};
+  return {parts, totalLen:conts.reduce((s,c)=>s+c.L,0), nContours:conts.length, preview};
+}
+
+return {analyzeDXF};
+
+})();
+
+/* ---------- DXF-Auftrag ---------- */
+let dxfJob=null;
+let dxfPreview=null;
+function dxfTafelArea(id){const t=tafelById(id);return t.b*t.h/1e6;}
+function calcJob(job,s){
+  let mat=0,cut=0,pierce=0,nach=0,partsCost=0,fehlt=false;
+  const rows=job.parts.map(p=>{
+    const qty=Math.max(1,p.qty||1);
+    const area=(p.x*p.y)/1e6;
+    const pt=(s.preis[job.tafel]||{})[job.staerke]||0;
+    if(!(pt>0)&&area>0)fehlt=true;
+    const em2=pt>0?pt/dxfTafelArea(job.tafel):0;
+    const m=area*em2*(1+s.verschnitt/100);
+    const pc=p.pierce*s.euroPierce*(p.pierce>s.pSchwelle?s.pFaktor:1);
+    const cc=(p.cut/10)*s.euroCm;
+    let nc=0;for(const n of NACH){if(job.nach&&job.nach[n.id]){const base=n.basis==="length"?(p.cut/1000):((p.area||0)/1e6);nc+=(s.nachRates[n.id]||0)*base;}}
+    const unit=m+pc+cc+nc;
+    mat+=m*qty;cut+=cc*qty;pierce+=pc*qty;nach+=nc*qty;partsCost+=unit*qty;
+    const unitSell=unit*(1+s.marge/100);
+    return Object.assign({},p,{qty,unitSell,lineSell:unitSell*qty});
+  });
+  const ruest=((job.ruestMin||0)/60)*s.satz;
+  const basis=partsCost+ruest;
+  const marge=basis*(s.marge/100);
+  const ziel=basis+marge;
+  const preis=ziel*(1+(job.rabatt||0)/100);
+  return {rows,mat,cut,pierce,nach,partsCost,ruest,basis,marge,ziel,preis,fehlt,
+    effMarge:basis>0?(preis/basis-1)*100:0};
+}
+
+function renderDxf(){
+  const res=document.getElementById("dxfResult");
+  if(!dxfJob){res.style.display="none";document.getElementById("dxfCount").textContent="";return;}
+  res.style.display="";
+  const s=state.settings,r=calcJob(dxfJob,s);
+  document.querySelectorAll("#dxfStaerke .chip").forEach(c=>c.classList.toggle("on",+c.dataset.s===dxfJob.staerke));
+  document.getElementById("dxfTafel").value=dxfJob.tafel;
+  NACH.forEach(n=>{const cb=document.querySelector(`#dxfNachToggles input[data-dn="${n.id}"]`);if(cb){cb.checked=!!(dxfJob.nach&&dxfJob.nach[n.id]);cb.closest(".tg").classList.toggle("on",cb.checked);const rl=document.getElementById("dxfrate_"+n.id);if(rl)rl.textContent=eur(s.nachRates[n.id]).replace("\u00A0€","")+" "+n.unit;}});
+  const pv=document.getElementById("dxfPreview");
+  if(dxfPreview&&dxfPreview.items&&dxfPreview.items.length){
+    pv.innerHTML=`<svg viewBox="${dxfPreview.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:300px"><g fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke">${dxfPreview.items.map(d=>`<path d="${d}"/>`).join("")}</g></svg>`;
+    pv.style.display="";
+  }else pv.style.display="none";
+  const dupN=dxfJob.parts.filter(p=>p.dup).length;
+  document.getElementById("dxfWarnBox").innerHTML=dupN?`<div class="warn-box"><svg class="ic" viewBox="0 0 24 24" style="flex:none;margin-top:1px"><use href="#warn"/></svg><span>${dupN} mögliche Doppellinie(n) erkannt (rot) — identische Kontur exakt übereinander. Über das Mülleimer-Symbol löschen.</span></div>`:"";
+  const editing=document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#dxfParts");
+  if(!editing){
+    document.querySelector("#dxfParts tbody").innerHTML=r.rows.map((row,i)=>`<tr class="${row.dup?'duprow':''}">
+      <td style="text-align:left"><input class="cellin" data-i="${i}" data-k="name" value="${escape(row.name)}">${row.dup?'<span class="dupbadge">Doppellinie?</span>':''}</td>
+      <td class="num">${row.x} × ${row.y}</td>
+      <td class="num">${(row.cut/1000).toFixed(2)} m</td>
+      <td class="num">${row.pierce}</td>
+      <td><input class="cellin num" style="width:52px" type="number" min="1" step="1" data-i="${i}" data-k="qty" value="${row.qty}"></td>
+      <td class="num">${eur(row.unitSell)}</td>
+      <td class="num">${eur(row.lineSell)}</td>
+      <td><button class="iconbtn del" data-del="${i}" title="Teil löschen"><svg class="ic" viewBox="0 0 24 24"><use href="#trash"/></svg></button></td></tr>`).join("");
+  }
+  document.getElementById("dxfCount").textContent=`(${dxfJob.parts.length})`;
+}
+
+function onDxfLoad(text,filename){
+  let r;try{r=DXF.analyzeDXF(text);}catch(e){alert("DXF konnte nicht gelesen werden: "+e.message);return;}
+  if(!r.parts.length){alert("Keine geschlossenen Schnittkonturen gefunden. Ist die Zeichnung in mm und sind die Konturen geschlossen?");return;}
+  dxfPreview=r.preview||null;
+  dxfJob={kind:"job",id:cryptoId(),name:(filename||"DXF-Auftrag").replace(/\.dxf$/i,""),staerke:4,tafel:"mittel",ruestMin:0,rabatt:0,nach:{},
+    parts:r.parts.map((p,i)=>({name:"Teil "+(i+1),x:p.x,y:p.y,cut:p.cut,pierce:p.pierce,area:p.area||0,qty:1,dup:!!p.dup}))};
+  document.getElementById("dxfName").value=dxfJob.name;
+  document.getElementById("dxfRuest").value=0;
+  render();
+  document.getElementById("dxfResult").scrollIntoView({behavior:"smooth",block:"nearest"});
+  const d=dxfJob.parts.filter(p=>p.dup).length;
+  toast(`${dxfJob.parts.length} Teile erkannt`+(d?` · ${d} Doppellinie(n)`:""));
+}
+function dxfSaveJob(){
+  if(!dxfJob)return;
+  const job=JSON.parse(JSON.stringify(dxfJob));
+  job.savedBy=state.user||document.getElementById("userName").value||"";job.savedAt=Date.now();
+  const i=state.list.findIndex(x=>x.id===job.id);
+  if(i>=0)state.list[i]=job;else state.list.unshift(job);
+  persist();render();toast("Auftrag gespeichert");
+  if(dbxConnected())dbxPushSafe(false);
+}
+function loadJob(id){
+  const j=state.list.find(x=>x.id===id);if(!j)return;
+  dxfJob=JSON.parse(JSON.stringify(j));
+  dxfPreview=null;
+  document.getElementById("dxfName").value=dxfJob.name||"";
+  document.getElementById("dxfRuest").value=dxfJob.ruestMin||0;
+  render();
+  document.getElementById("dxfResult").scrollIntoView({behavior:"smooth",block:"nearest"});
+  toast("Auftrag geladen");
+}
+function initDxf(){
+  const fileEl=document.getElementById("dxfFile"),zone=document.getElementById("dropZone");
+  document.getElementById("dxfPick").onclick=()=>fileEl.click();
+  zone.onclick=e=>{if(e.target.closest("#dxfPick"))return;fileEl.click();};
+  fileEl.onchange=async e=>{const f=e.target.files[0];if(!f)return;onDxfLoad(await f.text(),f.name);e.target.value="";};
+  ["dragenter","dragover"].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.add("over");}));
+  ["dragleave","drop"].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.remove("over");}));
+  zone.addEventListener("drop",async e=>{const f=e.dataTransfer.files[0];if(f)onDxfLoad(await f.text(),f.name);});
+  document.getElementById("dxfTafel").onchange=e=>{if(dxfJob){dxfJob.tafel=e.target.value;render();}};
+  document.getElementById("dxfRuest").oninput=e=>{if(dxfJob){dxfJob.ruestMin=+e.target.value||0;render();}};
+  document.getElementById("dxfName").oninput=e=>{if(dxfJob)dxfJob.name=e.target.value;};
+  const tb=document.getElementById("dxfParts");
+  tb.addEventListener("input",e=>{const i=e.target.dataset.i,k=e.target.dataset.k;if(i==null||k==null||!dxfJob)return;
+    if(k==="qty")dxfJob.parts[i].qty=Math.max(1,+e.target.value||1);else dxfJob.parts[i][k]=e.target.value;render();});
+  tb.addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b||!dxfJob)return;
+    dxfJob.parts.splice(+b.dataset.del,1);if(!dxfJob.parts.length)dxfJob=null;
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    render();toast("Teil entfernt");});
+  document.getElementById("dxfClear").onclick=()=>{dxfJob=null;render();toast("DXF entfernt");};
+}
+
+
+/* ---------- Init ---------- */
+function bindInputs(){
+  bind("i_name","name",part);bind("i_stk","stk",part);bind("i_x","x",part);bind("i_y","y",part);
+  bind("i_pierce","pierce",part);bind("i_cut","cut",part);bind("i_note","note",part);
+  document.getElementById("i_tafel").onchange=e=>{part.tafel=e.target.value;render();};
+}
+buildStatic();bindInputs();
+document.getElementById("userName").value=state.user||"";
+fillSettings();bindSettings();fillPart();render();fillDbxSettings();initDxf();
+(async()=>{
+  await dbxHandleRedirect();
+  fillDbxSettings();updateStore();
+  if(dbxConnected()&&navigator.onLine){try{await dbxPull(true);}catch(e){}}
+})();
+</script>
+</body>
+</html>
